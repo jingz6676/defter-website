@@ -6,9 +6,7 @@
   const svg = layer?.querySelector('.finger-cartoon');
   const speech = layer?.querySelector('.finger-speech');
   if (!video || !layer || !svg || !speech) return;
-  const stage = video.closest('.intro-stage');
   const opening = video.closest('.scroll-opening');
-  const backdrop = stage?.querySelector('.finger-opening-backdrop');
 
   const source = { width: 1920, height: 1080 };
   const part = { x: 710, y: 938, width: 69, height: 132 };
@@ -19,47 +17,6 @@
   const smoothstep = value => value * value * (3 - 2 * value);
   let scheduled = false;
   let frameCallback = null;
-  let savedLayout = null;
-  const layoutProperties = ['position', 'width', 'height', 'left', 'top', 'right', 'bottom', 'object-fit'];
-
-  function setUltrawideLayout(pan) {
-    const rect = stage?.getBoundingClientRect();
-    const active = !!(rect && rect.height > 0 && !phone.matches &&
-      opening?.classList.contains('is-enhanced') && rect.width / rect.height > 2.15);
-    if (backdrop) {
-      backdrop.dataset.active = String(active);
-      if (active) backdrop.style.backgroundImage = `url(${JSON.stringify(video.poster)})`;
-    }
-    if (active) {
-      if (!savedLayout) {
-        savedLayout = layoutProperties.map(property => [
-          property, video.style.getPropertyValue(property), video.style.getPropertyPriority(property)
-        ]);
-      }
-      const contain = Math.min(rect.width / source.width, rect.height / source.height);
-      const cover = Math.max(rect.width / source.width, rect.height / source.height);
-      const scale = contain + (cover - contain) * pan;
-      const width = source.width * scale;
-      const height = source.height * scale;
-      video.style.position = 'absolute';
-      video.style.width = `${width}px`;
-      video.style.height = `${height}px`;
-      video.style.left = `${(rect.width - width) * 0.45}px`;
-      video.style.top = `${(rect.height - height) * (0.5 - 0.2 * pan)}px`;
-      video.style.right = 'auto';
-      video.style.bottom = 'auto';
-      video.style.objectFit = 'fill';
-    } else if (savedLayout) {
-      // Responsive/reduced-motion changes restore the existing CSS layout,
-      // including its relative-positioned native-control fallback.
-      for (const [property, value, priority] of savedLayout) {
-        if (value) video.style.setProperty(property, value, priority);
-        else video.style.removeProperty(property);
-      }
-      savedLayout = null;
-    }
-  }
-
   function activeCrop() {
     // The scroll controller updates the poster alongside each selected source.
     // currentSrc may be a Blob URL, so it cannot identify the source crop.
@@ -82,12 +39,12 @@
     const time = Number.isFinite(video.currentTime) ? Math.max(0, video.currentTime) : 0;
     const fade = 1 - clamp((time - 0.25) / 0.5, 0, 1);
     const pan = smoothstep(clamp((time - 0.25) / 1.25, 0, 1));
-    const positionY = phone.matches ? 50 : 100 - 70 * pan;
-    const positionX = phone.matches ? 50 : 45;
+    const positionY = 100 - 70 * pan;
+    // Keep the missing finger in view at the opening, then follow the action.
+    const positionX = phone.matches ? 15 + 35 * pan : 45;
     // Use the same object position for the actual picture and its annotation.
     // No wall-clock animation or independent playback is introduced.
     video.style.objectPosition = `${positionX}% ${positionY}%`;
-    setUltrawideLayout(pan);
     layer.style.setProperty('--finger-opacity', String(fade));
 
     const crop = activeCrop();
